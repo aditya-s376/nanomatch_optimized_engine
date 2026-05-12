@@ -1,0 +1,14 @@
+build/
+third_party/
+.vscode/
+/nanomatch/
+/LOCAL_RECONSTRUCTION_GUIDE.md*
+data/*.csv
+data/*.json
+results/*.tmp
+callgrind.out*
+cachegrind.out*
+perf.data*
+__pycache__/
+# keep the committed test fixture
+!tests/data/
