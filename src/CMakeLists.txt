@@ -1,0 +1,9 @@
+add_library(nanomatch_core STATIC
+    core/version.cpp
+)
+target_include_directories(nanomatch_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(nanomatch_core PUBLIC Threads::Threads)
+target_compile_definitions(nanomatch_core PUBLIC NM_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data")
+
+add_executable(nanomatch main.cpp)
+target_link_libraries(nanomatch PRIVATE nanomatch_core)

@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    { "name": "debug",   "displayName": "Debug + ASan/UBSan (development, tests)",
+      "binaryDir": "${sourceDir}/build/debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "NANOMATCH_SANITIZER": "address" } },
+    { "name": "release", "displayName": "Release -O3 -march=native (benchmarks ONLY from here)",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } },
+    { "name": "tsan",    "displayName": "Debug + ThreadSanitizer (ring buffer / pipeline)",
+      "binaryDir": "${sourceDir}/build/tsan",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "NANOMATCH_SANITIZER": "thread", "NANOMATCH_BUILD_BENCHMARKS": "OFF" } },
+    { "name": "ci",      "displayName": "CI: Debug + ASan, no benchmarks",
+      "binaryDir": "${sourceDir}/build/ci",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "NANOMATCH_SANITIZER": "address", "NANOMATCH_BUILD_BENCHMARKS": "OFF" } }
+  ],
+  "buildPresets": [
+    { "name": "debug",   "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "tsan",    "configurePreset": "tsan" },
+    { "name": "ci",      "configurePreset": "ci" }
+  ],
+  "testPresets": [
+    { "name": "debug",   "configurePreset": "debug",   "output": { "outputOnFailure": true } },
+    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } },
+    { "name": "tsan",    "configurePreset": "tsan",    "output": { "outputOnFailure": true } },
+    { "name": "ci",      "configurePreset": "ci",      "output": { "outputOnFailure": true } }
+  ]
+}
