@@ -4,6 +4,7 @@ add_executable(nanomatch_tests
     test_arena.cpp
     test_arena_array.cpp
     test_fast_order_book.cpp
+    test_fast_book.cpp
 )
 target_link_libraries(nanomatch_tests PRIVATE nanomatch_core GTest::gtest_main)
 include(GoogleTest)
