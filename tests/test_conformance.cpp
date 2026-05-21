@@ -1,15 +1,22 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <type_traits>
 
 #include "core/baseline_order_book.h"
+#include "core/fast_order_book.h"
 #include "test_helpers.h"
 
-using Engines = ::testing::Types<nm::BaselineOrderBook>;
+using Engines = ::testing::Types<nm::BaselineOrderBook, nm::FastOrderBook>;
 
 template <class B>
 std::unique_ptr<B> make_book() {
-    return std::make_unique<B>();
+    if constexpr (std::is_same_v<B, nm::FastOrderBook>) {
+        return std::make_unique<B>(
+            nm::FastBookConfig{.arena_bytes = 64ull << 20, .prefault = false});
+    } else {
+        return std::make_unique<B>();
+    }
 }
 
 template <class Book>
