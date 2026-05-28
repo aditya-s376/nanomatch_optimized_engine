@@ -1,0 +1,23 @@
+{
+  "events": 10000,
+  "seed": 7,
+  "adds": 6100,
+  "markets": 974,
+  "cancels": 2926,
+  "cancels_ok": 2777,
+  "cancels_miss": 149,
+  "adds_that_rested": 5597,
+  "trades": 3809,
+  "traded_qty": 119046,
+  "checksum": "0x4d44027129025789",
+  "final_best_bid": 9999,
+  "final_best_ask": 10000,
+  "final_live_orders": 438,
+  "final_bid_levels": 32,
+  "final_ask_levels": 27,
+  "final_bid_qty": 11591,
+  "final_ask_qty": 10188,
+  "max_level_slots": 116,
+  "levels_touched": 101,
+  "fast_engine_min_arena_mb": 20.6
+}
