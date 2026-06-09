@@ -122,9 +122,146 @@ void BM_CancelResting(benchmark::State& state) {
     state.SetItemsProcessed(state.iterations() * static_cast<int64_t>(kBatchSize));
 }
 
+template <class Book>
+void BM_MatchSweep(benchmark::State& state) {
+    auto book = make_book<Book>();
+    nm::TradeChecksum sink;
+
+    for (auto _ : state) {
+        state.PauseTiming();
+        book->clear();
+        sink = {};
+        bool setup_ok = true;
+        for (std::size_t i = 0; i < kBatchSize; ++i) {
+            const nm::OrderRequest ask{
+                i + 1, kSweepAskBase + static_cast<nm::Price>(i % 100),
+                10, nm::Side::Sell, nm::OrderType::Limit};
+            const auto result = book->submit(ask, sink);
+            if (result.reject != nm::RejectReason::None || result.rested != ask.qty) {
+                setup_ok = false;
+                break;
+            }
+        }
+        state.ResumeTiming();
+        if (!setup_ok) {
+            state.SkipWithError("BM_MatchSweep setup encountered a rejected order");
+            return;
+        }
+
+        for (std::size_t i = 0; i < kBatchSize; ++i) {
+            const nm::OrderRequest market{
+                kBatchSize + i + 1, nm::MAX_PRICE_TICKS - 1, 10,
+                nm::Side::Buy, nm::OrderType::Market};
+            auto result = book->submit(market, sink);
+            if (result.reject != nm::RejectReason::None || result.filled != market.qty) {
+                state.SkipWithError("BM_MatchSweep did not fully match a market order");
+                return;
+            }
+            benchmark::DoNotOptimize(result);
+        }
+        benchmark::DoNotOptimize(sink);
+        benchmark::ClobberMemory();
+    }
+
+    state.SetItemsProcessed(state.iterations() * static_cast<int64_t>(kBatchSize));
+}
+
+template <class Book>
+class LevelFullCheckingBook {
+public:
+    explicit LevelFullCheckingBook(Book& book) : book_(book) {}
+
+    template <class Sink>
+    nm::SubmitResult submit(const nm::OrderRequest& request, Sink&& sink) {
+        const auto result = book_.submit(request, std::forward<Sink>(sink));
+        saw_level_full_ |= result.reject == nm::RejectReason::LevelFull;
+        return result;
+    }
+
+    bool cancel(nm::OrderId id) {
+        return book_.cancel(id);
+    }
+
+    void clear() {
+        book_.clear();
+    }
+
+    std::optional<nm::Price> best_bid() const {
+        return book_.best_bid();
+    }
+
+    std::optional<nm::Price> best_ask() const {
+        return book_.best_ask();
+    }
+
+    uint64_t depth_at(nm::Side side, nm::Price price) const {
+        return book_.depth_at(side, price);
+    }
+
+    std::size_t order_count() const {
+        return book_.order_count();
+    }
+
+    std::size_t level_count(nm::Side side) const {
+        return book_.level_count(side);
+    }
+
+    bool saw_level_full() const {
+        return saw_level_full_;
+    }
+
+private:
+    Book& book_;
+    bool saw_level_full_ = false;
+};
+
+template <class Book>
+void BM_ReplayFixture(benchmark::State& state) {
+    static const auto events =
+        nm::load_events(std::string(NM_TEST_DATA_DIR) + "/orders_10k.csv");
+    auto book = make_book<Book>();
+    nm::TradeChecksum sink;
+    bool fixture_checked = false;
+    bool level_full = false;
+
+    for (auto _ : state) {
+        state.PauseTiming();
+        book->clear();
+        sink = {};
+        if (!fixture_checked) {
+            LevelFullCheckingBook<Book> checked_book(*book);
+            nm::TradeChecksum check_sink;
+            for (const auto& event : events) {
+                nm::apply(checked_book, event, check_sink);
+            }
+            level_full = checked_book.saw_level_full();
+            book->clear();
+            fixture_checked = true;
+        }
+        state.ResumeTiming();
+        if (level_full) {
+            state.SkipWithError("BM_ReplayFixture encountered LevelFull in its input fixture");
+            return;
+        }
+
+        for (const auto& event : events) {
+            nm::apply(*book, event, sink);
+        }
+        benchmark::DoNotOptimize(sink);
+        benchmark::ClobberMemory();
+    }
+
+    state.SetItemsProcessed(
+        state.iterations() * static_cast<int64_t>(events.size()));
+}
+
 }  // namespace
 
 BENCHMARK_TEMPLATE(BM_AddResting, nm::BaselineOrderBook);
 BENCHMARK_TEMPLATE(BM_AddResting, nm::FastOrderBook);
 BENCHMARK_TEMPLATE(BM_CancelResting, nm::BaselineOrderBook);
 BENCHMARK_TEMPLATE(BM_CancelResting, nm::FastOrderBook);
+BENCHMARK_TEMPLATE(BM_MatchSweep, nm::BaselineOrderBook);
+BENCHMARK_TEMPLATE(BM_MatchSweep, nm::FastOrderBook);
+BENCHMARK_TEMPLATE(BM_ReplayFixture, nm::BaselineOrderBook);
+BENCHMARK_TEMPLATE(BM_ReplayFixture, nm::FastOrderBook);
