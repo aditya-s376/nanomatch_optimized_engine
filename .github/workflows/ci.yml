@@ -6,7 +6,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [ci, release]
+        preset: [ci, release, tsan]
     steps:
       - uses: actions/checkout@v4
       - name: Configure

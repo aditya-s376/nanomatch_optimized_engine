@@ -8,6 +8,7 @@ add_executable(nanomatch_tests
     test_differential.cpp
     test_oracle.cpp
     test_io.cpp
+    test_spsc.cpp
 )
 target_link_libraries(nanomatch_tests PRIVATE nanomatch_core GTest::gtest_main)
 include(GoogleTest)
