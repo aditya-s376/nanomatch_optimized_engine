@@ -3,3 +3,6 @@ target_link_libraries(bench_order_book PRIVATE nanomatch_core benchmark::benchma
 
 add_executable(bench_throughput bench_throughput.cpp)
 target_link_libraries(bench_throughput PRIVATE nanomatch_core)
+
+add_executable(bench_ring_buffer bench_ring_buffer.cpp)
+target_link_libraries(bench_ring_buffer PRIVATE nanomatch_core benchmark::benchmark_main)
